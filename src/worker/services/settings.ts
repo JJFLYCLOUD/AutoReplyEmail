@@ -19,6 +19,7 @@ export interface StoredSettings {
   ai: AiSettings;
   retentionDays: number;
   globalDailyLimit: number;
+  senderCooldownMinutes: number;
   timezone: string;
 }
 
@@ -41,6 +42,7 @@ export function defaultSettings(env: Env): StoredSettings {
     },
     retentionDays: Number.isFinite(retention) && retention > 0 ? retention : 30,
     globalDailyLimit: 500,
+    senderCooldownMinutes: 30,
     timezone: "UTC",
   };
 }
@@ -82,6 +84,7 @@ export interface SettingsPatch {
   };
   retentionDays?: number;
   globalDailyLimit?: number;
+  senderCooldownMinutes?: number;
   timezone?: string;
 }
 
@@ -92,6 +95,7 @@ export async function updateSettings(env: Env, patch: SettingsPatch): Promise<St
     ...current,
     retentionDays: patch.retentionDays ?? current.retentionDays,
     globalDailyLimit: patch.globalDailyLimit ?? current.globalDailyLimit,
+    senderCooldownMinutes: patch.senderCooldownMinutes ?? current.senderCooldownMinutes,
     timezone: patch.timezone ?? current.timezone,
     ai: { ...current.ai, ...aiPatch },
   };

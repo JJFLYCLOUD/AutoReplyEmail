@@ -17,7 +17,7 @@ import {
   type RuleAction,
   type RuleGuards,
 } from "./rule-engine";
-import { claimReply, releaseReplyClaim } from "./throttle";
+import { claimReply, isWithinSenderCooldown, releaseReplyClaim } from "./throttle";
 import { isBusinessHoursAllowed } from "./schedule";
 import { renderTemplate, quoteBody } from "./template";
 import { buildReplyThread } from "../lib/reply-thread";
@@ -125,6 +125,25 @@ export async function processInbound(
   }
 
   const settings = await loadSettings(env);
+
+  if (settings.senderCooldownMinutes > 0) {
+    const last = await env.DB.prepare(
+      `SELECT MAX(replied_at) AS last_reply FROM reply_ledger
+       WHERE mailbox_id = ? AND sender_key = ?`,
+    )
+      .bind(mailbox.id, inbound.from.trim().toLowerCase())
+      .first<{ last_reply: number | null }>();
+
+    if (isWithinSenderCooldown(last?.last_reply, timestamp, settings.senderCooldownMinutes)) {
+      return await skip(
+        env,
+        inboundId,
+        "sender_global_cooldown",
+        `同一发件人 ${settings.senderCooldownMinutes} 分钟内已收到本邮箱回复`,
+      );
+    }
+  }
+
   const context = {
     from: inbound.from,
     fromName: inbound.fromName,

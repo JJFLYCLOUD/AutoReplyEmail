@@ -26,6 +26,7 @@ interface SettingsForm {
   classifyFallback: boolean;
   retentionDays: string;
   globalDailyLimit: string;
+  senderCooldownMinutes: string;
   timezone: string;
 }
 
@@ -40,6 +41,7 @@ const emptyForm: SettingsForm = {
   classifyFallback: false,
   retentionDays: "30",
   globalDailyLimit: "500",
+  senderCooldownMinutes: "30",
   timezone: "UTC",
 };
 
@@ -55,6 +57,7 @@ function fromSettings(settings: Settings): SettingsForm {
     classifyFallback: settings.ai.classifyFallback,
     retentionDays: String(settings.retentionDays),
     globalDailyLimit: String(settings.globalDailyLimit),
+    senderCooldownMinutes: String(settings.senderCooldownMinutes),
     timezone: settings.timezone,
   };
 }
@@ -100,6 +103,7 @@ export default function SettingsPage() {
         },
         retentionDays: Number(form.retentionDays) || 30,
         globalDailyLimit: Number(form.globalDailyLimit) || 500,
+        senderCooldownMinutes: Number(form.senderCooldownMinutes) || 0,
         timezone: form.timezone,
       });
       setNotice("设置已保存");
@@ -283,7 +287,7 @@ export default function SettingsPage() {
 
       <Card className="p-4">
         <h2 className="text-sm font-semibold text-slate-800">通用与数据保留</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="原文保留天数">
             <Input
               value={form.retentionDays}
@@ -294,6 +298,15 @@ export default function SettingsPage() {
             <Input
               value={form.globalDailyLimit}
               onChange={(event) => update("globalDailyLimit", event.target.value)}
+            />
+          </Field>
+          <Field
+            label="同一发件人全局冷却（分钟）"
+            hint="0 = 关闭；命中后整封新邮件跳过，不影响同一封邮件的多条规则回复"
+          >
+            <Input
+              value={form.senderCooldownMinutes}
+              onChange={(event) => update("senderCooldownMinutes", event.target.value)}
             />
           </Field>
           <Field label="默认时区">

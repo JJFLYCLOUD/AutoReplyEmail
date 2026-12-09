@@ -17,15 +17,25 @@ export interface ThrottleResult {
   reason?: string;
 }
 
+export function isWithinSenderCooldown(
+  lastRepliedAt: number | null | undefined,
+  nowMs: number,
+  minutes: number,
+): boolean {
+  if (!lastRepliedAt || minutes <= 0) return false;
+  return lastRepliedAt > nowMs - minutes * 60_000;
+}
+
 export async function claimReply(env: Env, input: ThrottleInput): Promise<ThrottleResult> {
   const timestamp = now();
+  const senderKey = input.senderKey.trim().toLowerCase();
 
   if (input.cooldownHours > 0) {
     const last = await env.DB.prepare(
       `SELECT MAX(replied_at) AS last_reply FROM reply_ledger
        WHERE mailbox_id = ? AND rule_id = ? AND sender_key = ?`,
     )
-      .bind(input.mailboxId, input.ruleId, input.senderKey)
+      .bind(input.mailboxId, input.ruleId, senderKey)
       .first<{ last_reply: number | null }>();
     const cutoff = timestamp - input.cooldownHours * 3600_000;
     if (last?.last_reply && last.last_reply > cutoff) {
@@ -63,7 +73,7 @@ export async function claimReply(env: Env, input: ThrottleInput): Promise<Thrott
       input.mailboxId,
       input.ruleId,
       input.threadKey,
-      input.senderKey,
+      senderKey,
       timestamp,
       input.maxPerThread,
     )

@@ -130,6 +130,7 @@ export interface Settings {
   };
   retentionDays: number;
   globalDailyLimit: number;
+  senderCooldownMinutes: number;
   timezone: string;
 }
 

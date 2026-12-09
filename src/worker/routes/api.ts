@@ -102,6 +102,7 @@ const settingsSchema = z.object({
     .optional(),
   retentionDays: z.number().int().min(1).max(3650).optional(),
   globalDailyLimit: z.number().int().min(1).max(100000).optional(),
+  senderCooldownMinutes: z.number().int().min(0).max(10080).optional(),
   timezone: z.string().max(64).optional(),
 });
 
